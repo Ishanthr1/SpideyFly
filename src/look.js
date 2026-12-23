@@ -37,7 +37,7 @@ float farShade(vec3 w){
   float s=0.;
   for(int i=0;i<4;i++){
     vec2 o=vec2(float(i%2)-.5,float(i/2)-.5)*1.3;
-    s+=step(c.z-.0011,texture2D(uFarMap,c.xy+o*px).r);
+    s+=step(c.z-.0011,textureLod(uFarMap,c.xy+o*px,0.).r); // explicit level: gradients in a loop compile slowly on Windows
   }
   return mix(1.,s*.25,k);
 }

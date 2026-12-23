@@ -1,5 +1,6 @@
 import {createRequire} from 'node:module'
 import {fileURLToPath} from 'node:url'
+import {readFileSync} from 'node:fs'
 const {chromium} = createRequire(import.meta.url)('playwright')
 // The file people get: real clock, real clicks, no test hooks, no network.
 const browser = await chromium.launch({args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']})
@@ -7,6 +8,7 @@ const page = await browser.newPage({viewport: {width: 480, height: 300}}), error
 const check = (ok, text, detail = '') => { if (!ok) failed++; console.log(`${ok ? 'ok  ' : 'FAIL'} release: ${text}${detail === '' ? '' : ' ' + JSON.stringify(detail)}`) }
 page.setDefaultTimeout(15000)
 page.on('console', m => { if (m.type() === 'error') errors.push(m.text().slice(0, 300)) }); page.on('pageerror', e => errors.push(e.message)); page.on('request', r => { if (/^https?:/.test(r.url())) asked.push(r.url()) })
+const head = readFileSync(new URL('../../dist/Halyard.html', import.meta.url), 'utf8').slice(0, 400); check(/^<!doctype html>\s*<html[^>]*>\s*<head>/i.test(head), 'opens with <html><head>, so hosts will run it')
 await page.goto('file://' + fileURLToPath(new URL('../../dist/Halyard.html', import.meta.url)))
 await page.waitForFunction(() => document.body.dataset.view === 'menu', null, {timeout: 60000}); check(true, 'reaches the menu')
 check(await page.evaluate(() => !('pilot' in window)), 'no test hooks')

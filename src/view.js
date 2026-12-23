@@ -122,7 +122,7 @@ export function makeView(canvas, settings) {
   const pass = (fragmentShader, uniforms) => new T.ShaderMaterial({vertexShader: cover, fragmentShader, uniforms, depthTest: false, depthWrite: false})
   const pick = pass(`varying vec2 v;uniform sampler2D src;uniform vec2 px;uniform float cut;
     void main(){vec3 c=vec3(0.);
-      for(int i=0;i<4;i++){vec2 o=vec2(float(i%2)-.5,float(i/2)-.5)*2.;vec3 s=min(texture2D(src,v+o*px).rgb,vec3(12.));
+      for(int i=0;i<4;i++){vec2 o=vec2(float(i%2)-.5,float(i/2)-.5)*2.;vec3 s=min(textureLod(src,v+o*px,0.).rgb,vec3(12.));
         float l=max(s.r,max(s.g,s.b));c+=s*(cut<0.?1.:smoothstep(cut,cut+1.4,l));}
       gl_FragColor=vec4(c*.25,1.);}`, {src: {value: null}, px: {value: new T.Vector2()}, cut: {value: 1}})
   const blur = pass(`varying vec2 v;uniform sampler2D src;uniform vec2 d;
@@ -132,7 +132,7 @@ export function makeView(canvas, settings) {
       gl_FragColor=vec4(c,1.);}`, {src: {value: null}, d: {value: new T.Vector2()}})
   const finish = pass(/* glsl */`varying vec2 v;
     uniform sampler2D src,depth,b0,b1,b2,b3;uniform vec2 px;uniform float exposure,bloom,occlude,rush,hurt,near,far,night,clock,storm;
-    float z(vec2 p){float d=texture2D(depth,p).r;return near*far/(far-d*(far-near));}
+    float z(vec2 p){float d=textureLod(depth,p,0.).r;return near*far/(far-d*(far-near));}
     // A filmic curve with a soft shoulder and slightly lifted, cooler toe.
     vec3 film(vec3 x){x=max(vec3(0.),x);return clamp((x*(2.43*x+.05))/(x*(2.36*x+.62)+.13),0.,1.);}
     void main(){
@@ -142,7 +142,7 @@ export function makeView(canvas, settings) {
         // Speed smears the frame outward and leaves the middle sharp.
         float k=rush*.052*smoothstep(.13,.62,length(q*vec2(1.,.8)));
         c=vec3(0.);float n=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))));
-        for(int i=0;i<6;i++)c+=texture2D(src,v-q*k*(float(i)+n)/6.).rgb;
+        for(int i=0;i<6;i++)c+=textureLod(src,v-q*k*(float(i)+n)/6.,0.).rgb;
         c/=6.;
       }else c=texture2D(src,v).rgb;
       if(occlude>.5){
@@ -270,10 +270,25 @@ export function makeView(canvas, settings) {
     draw(finish, null)
     return info
   }
+  // Builds every shader before the first frame. Where the driver can compile in
+  // the background the page stays live; elsewhere it breathes between programs.
+  async function prepare(progress) {
+    const gl = renderer.getContext(), parallel = !!gl.getExtension('KHR_parallel_shader_compile'), rest = () => new Promise(r => setTimeout(r, 30))
+    renderer.setRenderTarget(main); renderer.compile(scene, camera)
+    for (const m of [pick, blur, finish]) { quad.material = m; renderer.setRenderTarget(m === finish ? null : chain[0][0]); renderer.compile(page, flat) }
+    renderer.setRenderTarget(null)
+    const all = [...renderer.info.programs], total = all.length
+    if (parallel) for (;;) {
+      if (gl.isContextLost()) throw Error('WebGL context lost')
+      const ready = all.filter(p => p.isReady()).length; progress(ready / total)
+      if (ready === total) break; await rest()
+    }
+    else for (let i = 0; i < total; i++) { gl.getProgramParameter(all[i].program, gl.LINK_STATUS); progress((i + 1) / total); await new Promise(r => setTimeout(r)) }
+  }
   configure(settings)
   addEventListener('resize', resize)
   return {
-    scene, camera, renderer, sun, render, configure, resize, setHour, setStorm, get hour() { return hour }, get storm() { return stormWant },
+    scene, camera, renderer, sun, render, prepare, configure, resize, setHour, setStorm, get hour() { return hour }, get storm() { return stormWant },
     refresh() { farDirty = true }, scale(s) { if (s !== ratio) { ratio = s; resize() } }
   }
 }

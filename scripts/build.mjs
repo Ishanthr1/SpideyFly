@@ -19,7 +19,9 @@ ${['three', 'dela-gothic-one', 'familjen-grotesk', 'aegis'].map(n => `== ${n} ==
 -->\n`
 let html = readFileSync(at('src/index.html'), 'utf8')
 // Function replacements, so "$&" inside the bundle is left alone.
-html = html.replace('/*STYLE*/', () => fonts + css.outputFiles[0].text).replace('//!GAME', () => js.outputFiles[0].text.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--')).replace('<html', () => notice + '<html')
+html = html.replace('/*STYLE*/', () => fonts + css.outputFiles[0].text).replace('//!GAME', () => js.outputFiles[0].text.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--')).replace('</html>', () => notice + '</html>')
+// Hosts look for <head> near the top and refuse to run the page without it.
+if (!/^<!doctype html>\s*<html[^>]*>\s*<head>/i.test(html)) throw Error('dist page must open with <html><head>')
 mkdirSync(at('dist/'), {recursive: true})
 const name = test ? 'dist/Halyard.test.html' : 'dist/Halyard.html'
 writeFileSync(at(name), html); console.log(name, (html.length / 1048576).toFixed(2) + ' MB')

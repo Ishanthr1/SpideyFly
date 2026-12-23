@@ -104,7 +104,7 @@ async function boot() {
     else if (name === 'reset' && game.playing) { if (game.mode === 'post') return begin('post', game.arg); hoist.bank('reset'); const p = perchNear(body.pos, 18); ctx.place(new V(p.x, p.y + .02, p.z), rigging.yaw); if (!game.running) resume() }
   }
   function applySetting(k) {
-    if (k === 'quality' || k === 'resolution' || k === 'blur') { view.configure({...QUALITY[set.quality], resolution: set.resolution, blur: set.blur}); life.density = QUALITY[set.quality].crowd; scaleNow = 1 }
+    if (k === 'quality' || k === 'resolution' || k === 'blur') { view.configure({...QUALITY[set.quality], resolution: set.resolution, blur: set.blur}); life.density = QUALITY[set.quality].crowd; scaleNow = 1; plain = false }
     input.sensitivity = set.sensitivity; input.invert = set.invert; sound.set({volume: set.volume, music: set.music, effects: set.effects}); if (!set.adaptive) { scaleNow = 1; view.scale(1) } clearTimeout(applySetting.t); applySetting.t = setTimeout(() => save.write(), 300)
   }
 
@@ -276,22 +276,31 @@ async function boot() {
   document.addEventListener('visibilitychange', () => { if (document.hidden) { if (game.running) pause(); sound.context?.suspend?.() } else sound.context?.resume?.() })
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (game.running) pause(false); fail('The graphics context was lost. Reload the page to carry on.') })
 
-  ui = makeUI(game); ui.menu(); applySetting(''); wear(save.data.rig); moor(); await progress(.9)
+  ui = makeUI(game); ui.menu(); applySetting(''); wear(save.data.rig); moor()
+  await view.prepare(k => { loadBar.style.width = 75 + k * 23 + '%' }); await paint()
   frame(1 / 60); await progress(1)
   document.body.dataset.view = 'menu'; $('#load').classList.add('done')
   $('#hoist button').focus({preventScroll: true})
 
   // Drop internal resolution when the display cannot hold its rate, and climb
   // back only after a long steady spell so it does not hunt.
-  let last = performance.now(), slow = 0, steady = 0, average = 16; var scaleNow = 1
+  let last = performance.now(), slow = 0, steady = 0, average = 16, stalls = 0; var scaleNow = 1, plain = false
+  // Fewer pixels first. If that is not enough, drop the costly extras as well.
+  function relieve(by) {
+    if (scaleNow > .5) { scaleNow = Math.max(.5, scaleNow - by); view.scale(scaleNow); return }
+    if (plain) return
+    plain = true; const q = QUALITY[set.quality]; view.configure({...q, shadows: Math.min(1, q.shadows), aa: 0, bloom: false, occlusion: false, blur: false, resolution: set.resolution}); view.scale(scaleNow)
+  }
   function loop(now) {
     requestAnimationFrame(loop)
     const raw = now - last; last = now
-    if (raw > 400) return frame(1 / 60)
+    // One long gap is a hitch or a tab coming back. Several in a row is a slow machine.
+    if (raw > 400) { if (set.adaptive && !document.hidden && ++stalls > 2) { stalls = 0; relieve(.25) } return frame(1 / 60) }
+    stalls = 0
     average += (raw - average) * .06
     if (set.adaptive && !document.hidden) {
       slow = average > 20.5 ? slow + raw : Math.max(0, slow - raw * 2); steady = average < 17.4 ? steady + raw : 0
-      if (slow > 900 && scaleNow > .5) { scaleNow = Math.max(.5, scaleNow - .1); view.scale(scaleNow); slow = 0; steady = 0 }
+      if (slow > 900) { relieve(.1); slow = 0; steady = 0 }
       if (steady > 9000 && scaleNow < 1) { scaleNow = Math.min(1, scaleNow + .1); view.scale(scaleNow); steady = 0 }
     }
     frame(Math.min(.05, raw / 1000))
