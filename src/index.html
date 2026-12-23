@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#1446A0">
+<title>Halyard</title>
+<meta name="description" content="Throw a line, ride the arc, let go at the right moment. A line-swinging game in a harbour town.">
+<style>/*STYLE*/</style>
+</head>
+<body data-view="load">
+<canvas id="game" aria-label="Halyard game view"></canvas>
+<canvas id="hud" aria-hidden="true"></canvas>
+<div id="word" aria-live="polite"></div>
+<div id="lesson" hidden></div>
+<div id="card" hidden></div>
+<div id="toast" role="status"></div>
+
+<main id="menu">
+  <h1 class="unseen">Halyard</h1>
+  <nav id="hoist" aria-label="Main menu"></nav>
+  <div id="tail"></div>
+</main>
+
+<section id="sheet" hidden aria-live="polite"></section>
+
+<div id="touch" hidden>
+  <div id="stick"><i></i></div>
+  <button data-hold="line" class="big">Swing</button>
+  <button data-hold="jump">Jump</button>
+  <button data-hold="hook">Hook</button>
+  <button data-hold="dive">Dive</button>
+  <button data-hold="pull">Pull</button>
+  <button data-hold="trick">Trick</button>
+  <button data-command="pause" class="stop" aria-label="Pause">Pause</button>
+</div>
+
+<div id="load"><p>Rigging</p><i><b></b></i></div>
+<noscript>Halyard needs JavaScript and WebGL 2.</noscript>
+<script>//!GAME</script>
+</body>
+</html>
