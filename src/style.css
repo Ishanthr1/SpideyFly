@@ -81,13 +81,13 @@ kbd{display:inline-block;font:700 13.5px/1 var(--text);background:var(--ink);col
 #card{position:fixed;right:clamp(14px,2.6vw,34px);top:clamp(14px,3vh,30px);background:var(--white);display:grid;grid-template-columns:auto auto;align-items:stretch}
 #card img{width:60px;height:100%;object-fit:fill;min-height:50px}#card div{padding:8px 16px 9px 13px}
 #card strong{display:block;font:400 25px/1.05 var(--display);font-variant-numeric:tabular-nums}#card small{font-size:14px;color:#3c4152;display:block;white-space:nowrap}
-#word{position:fixed;left:50%;top:26%;transform:translateX(-50%);text-align:center;pointer-events:none;color:#fff;font:400 clamp(38px,8.4vh,84px)/1 var(--display);-webkit-text-stroke:.16em rgba(12,16,32,.8);paint-order:stroke fill;opacity:0;white-space:nowrap}
+#word{position:fixed;left:50%;top:26%;transform:translateX(-50%);text-align:center;pointer-events:none;color:#fff;font:400 min(clamp(38px,8.4vh,84px),8.8vw)/1.02 var(--display);-webkit-text-stroke:.16em rgba(12,16,32,.8);paint-order:stroke fill;opacity:0;width:max-content;max-width:94vw}
 #word small{display:block;font:700 clamp(15px,2.3vh,19px)/1.4 var(--text);-webkit-text-stroke:.24em rgba(12,16,32,.8);paint-order:stroke fill;margin-top:8px}
 #word.show{animation:word var(--t,1.5s) both}@keyframes word{0%{opacity:0;transform:translateX(-50%) scale(1.35)}9%{opacity:1;transform:translateX(-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translateX(-50%) translateY(-12px)}}
 #toast{position:fixed;left:50%;top:15%;transform:translateX(-50%);display:grid;gap:6px;justify-items:center;pointer-events:none}
 #toast div{display:flex;align-items:stretch;background:var(--white);font-weight:700;animation:toast 2.6s both}#toast img{width:40px;height:34px}#toast span{padding:6px 14px}
 @keyframes toast{0%{opacity:0;transform:translateY(-14px)}8%{opacity:1;transform:none}85%{opacity:1}100%{opacity:0}}
-#lesson{position:fixed;left:50%;bottom:clamp(86px,15vh,140px);transform:translateX(-50%);width:max-content;max-width:min(620px,calc(100vw - 32px));background:var(--white);display:grid;grid-template-columns:auto 1fr;pointer-events:none;animation:unfurl .3s}
+#lesson{position:fixed;left:50%;bottom:clamp(20px,4.6vh,44px);transform:translateX(-50%);width:max-content;max-width:min(620px,calc(100vw - 32px));background:var(--white);display:grid;grid-template-columns:auto 1fr;pointer-events:none;animation:unfurl .3s}
 #lesson .n{background:var(--blue);color:#fff;font:400 26px/1 var(--display);display:grid;place-items:center;min-width:62px;padding:0 12px}#lesson .t{padding:10px 18px 11px 15px}#lesson strong{font:400 20px/1.15 var(--display);display:block}
 #lesson .pips{margin-left:10px}#lesson.done .n{background:var(--red)}
 body[data-hud="off"] :is(#card,#lesson,#toast){visibility:hidden}
@@ -105,7 +105,8 @@ body[data-hud="off"] :is(#card,#lesson,#toast){visibility:hidden}
 #touch [data-hold=jump]{right:calc(134px + env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom))}#touch [data-hold=hook]{right:calc(134px + env(safe-area-inset-right));bottom:calc(max(22px,env(safe-area-inset-bottom)) + 62px)}
 #touch [data-hold=dive]{right:calc(208px + env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom))}#touch [data-hold=pull]{right:calc(20px + env(safe-area-inset-right));bottom:calc(max(22px,env(safe-area-inset-bottom)) + 100px);width:104px}#touch [data-hold=trick]{right:calc(208px + env(safe-area-inset-right));bottom:calc(max(22px,env(safe-area-inset-bottom)) + 62px)}
 #touch .stop{right:calc(14px + env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));height:40px;width:72px}
-body.touch #card{right:auto;left:50%;transform:translateX(-50%);top:62px}
+body.touch #word{top:34%}body.touch #lesson{bottom:auto;top:62px}
+body.touch #card{right:auto;left:38px;top:10px}body.touch #card img{width:44px;min-height:40px}body.touch #card strong{font-size:19px}body.touch #card small{font-size:12px}body.touch #card div{padding:5px 11px 6px 10px}
 
 @media(max-width:759px),(max-height:520px){
   :root{--row:clamp(38px,6.4vh,50px);--edge:16px}
@@ -114,5 +115,14 @@ body.touch #card{right:auto;left:50%;transform:translateX(-50%);top:62px}
   .setting{grid-template-columns:1fr}.setting .pick{width:100%}
   #tail{right:auto;left:var(--edge);bottom:8px;font-size:12px}#tail button{padding:6px 9px}#tail .hide{display:none}#menu{bottom:56px}
 }
-@media(max-height:520px) and (min-width:760px){#menu{bottom:12px}#hoist{gap:4px}}
+@media(max-height:520px) and (min-width:760px){#menu{bottom:12px}#hoist{gap:4px}#tail{left:auto;right:var(--edge)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01s!important;transition-duration:.01s!important}#word.show{animation-duration:var(--t,1.5s)!important}#toast div{animation-duration:2.6s!important}}
+@media(max-width:620px) and (orientation:portrait){
+  /* Two columns by the thumb, so the stick keeps its corner. */
+  #touch [data-hold=trick]{right:calc(134px + env(safe-area-inset-right));bottom:calc(max(22px,env(safe-area-inset-bottom)) + 124px)}
+  #touch [data-hold=dive]{right:calc(20px + env(safe-area-inset-right));bottom:calc(max(22px,env(safe-area-inset-bottom)) + 162px);width:104px}
+  #touch [data-hold=hook],#touch [data-hold=jump],#touch [data-hold=trick]{right:calc(132px + env(safe-area-inset-right));width:62px}
+  body.touch #lesson{top:76px}body.touch #card{top:62px}
+}
+/* Very short windows, such as an embedded frame: the hoist folds in two. */
+@media(max-height:385px){#hoist{grid-template-columns:auto auto;column-gap:26px}#hoist button:nth-child(-n+4){grid-column:1}#hoist button:nth-child(n+5){grid-column:2;height:var(--row)}#hoist button:nth-child(5){grid-row:1}#hoist button:nth-child(6){grid-row:2}#hoist button:nth-child(7){grid-row:3}#hoist button:nth-child(8){grid-row:4}}

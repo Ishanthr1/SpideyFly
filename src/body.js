@@ -583,10 +583,14 @@ export function createBody(solids, options = {}) {
     const ends = []
     for (const s of [-1, 1]) {
       let end = null
-      for (const spread of [.32, .55, .18, .85, 1.15]) {
-        dir.set(-Math.sin(yaw - s * spread), .1 + Math.max(0, pitch) * .5, -Math.cos(yaw - s * spread)).normalize()
-        const hit = solids.ray(chest, dir, 85, 0)
-        if (hit && hit.distance > 5) { end = hit.point; break }
+      // Level first. Above the roofs, a lower one will do.
+      for (const slope of [.1 + Math.max(0, pitch) * .5, -.2, -.5]) {
+        for (const spread of [.32, .55, .18, .85, 1.15]) {
+          dir.set(-Math.sin(yaw - s * spread), slope, -Math.cos(yaw - s * spread)).normalize()
+          const hit = solids.ray(chest, dir, 85, 0)
+          if (hit && hit.distance > 5 && hit.solid?.kind !== 'ground') { end = hit.point; break }
+        }
+        if (end) break
       }
       ends.push(end)
     }

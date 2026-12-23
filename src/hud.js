@@ -30,7 +30,8 @@ export function makeHud(canvas) {
     title(dt, time, on) {
       title = damp(title, on ? 1 : 0, on ? 3 : 7, dt)
       if (title < .01) return
-      const narrow = W < 760, size = narrow ? W * .108 : clamp(W * .078, 56, 118), gap = size * 1.21, x0 = narrow ? W * .055 : W * .052, y0 = narrow ? H * .085 : H * .085, up = (1 - title) * -H * .5
+      // On a short, wide screen the menu takes the left, so the name moves over.
+      const narrow = W < 760, short = !narrow && H < 520, size = narrow ? W * .108 : short ? clamp((W - 320) / 8.6, 40, 90) : clamp(W * .078, 56, 118), gap = size * 1.21, x0 = short ? W - gap * 7 - 6 : W * (narrow ? .055 : .052), y0 = H * (short ? .05 : .085), up = (1 - title) * -H * .5
       const line = x => { const t = x / W; return y0 + up - Math.sin(t * Math.PI) * -H * .035 + Math.sin(time * .9 + t * 5) * 3 }
       const pts = []; for (let i = 0; i <= 40; i++) { const x = -20 + (W + 40) * i / 40; pts.push([x, line(x)]) }
       rope(g, pts, narrow ? 3 : 5)

@@ -175,7 +175,9 @@ export function makeLife(scene, plan, solids) {
       if(aPart>.5&&aPart<2.5){float a=aPart<1.5?sw:-sw;vec3 q=transformed-vec3(0.,.86,0.);transformed=vec3(q.x,q.y*cos(a)-q.z*sin(a),q.y*sin(a)+q.z*cos(a))+vec3(0.,.86,0.);}
       if(aPart>4.5){float s=aPart<5.5?-1.:1.;float a=(aPart<5.5?-sw:sw)*.8;vec3 q=transformed-vec3(s*.21,1.38,0.);q=vec3(q.x,q.y*cos(a)-q.z*sin(a),q.y*sin(a)+q.z*cos(a));
         float r=s*iStep.z*(2.55+.3*sin(uTime*11.+iCoat.x*30.));q=vec3(q.x*cos(r)-q.y*sin(r),q.x*sin(r)+q.y*cos(r),q.z);transformed=q+vec3(s*.21,1.38,0.);}
-      transformed.y+=abs(cos(w))*.035*iStep.y+iStep.z*max(0.,sin(uTime*9.+iCoat.y*20.))*.16;`,
+      transformed.y+=abs(cos(w))*.035*iStep.y+iStep.z*max(0.,sin(uTime*9.+iCoat.y*20.))*.16;
+      // Anyone the camera would walk through steps out of the picture.
+      if(!isOrthographic)transformed*=smoothstep(1.7,2.3,distance(instanceMatrix[3].xyz+vec3(0.,1.1,0.),cameraPosition));`,
     head: 'flat varying float vPart;flat varying vec3 vCoat;flat varying float vSeed;',
     color: `vec3 skin=mix(vec3(.72,.46,.33),vec3(.22,.11,.07),fract(vCoat.x*37.));vec3 trousers=mix(vec3(.05,.06,.09),vec3(.24,.21,.17),fract(vCoat.y*53.));
       diffuseColor.rgb=vPart<.5||vPart>4.5?vCoat:vPart<2.5?trousers:vPart<3.5?skin:mix(vec3(.03,.02,.015),vec3(.35,.2,.08),fract(vCoat.z*29.));`

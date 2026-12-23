@@ -28,7 +28,7 @@ export function makeUI(game) {
 
   function show(id, title, flags, body, {kind = '', close = true, shutLabel = 'Close'} = {}) {
     if (!open) opener = document.activeElement
-    open = id; sheet.className = kind; sheet.hidden = false; sheet.style.animation = 'none'; void sheet.offsetWidth; sheet.style.animation = ''
+    open = id; word.classList.remove('show'); sheet.className = kind; sheet.hidden = false; sheet.style.animation = 'none'; void sheet.offsetWidth; sheet.style.animation = ''
     sheet.innerHTML = `<div class="band"></div><header><h2>${title}</h2>${close ? `<button class="shut" data-go="shut">${shutLabel}</button>` : ''}</header><div class="body">${body}</div>`
     band(flags); (sheet.querySelector('.body button:not([disabled])') || sheet.querySelector('button'))?.focus({preventScroll: true})
     for (const b of hoist.children) b.classList.toggle('on', b.dataset.go === id)

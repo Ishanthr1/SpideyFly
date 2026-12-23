@@ -12,7 +12,7 @@ export const ROUTES = [
   {id: 'lantern', name: 'Lantern Row', flag: 'L', note: 'Tight turns through the old quarter.', hour: 'night', from: [-91, 24, 392], yaw: 0,
     hoops: [[-91, 27, 334], [-91, 24, 272], [-163, 29, 262], [-163, 25, 192], [-235, 30, 190], [-235, 24, 262], [-235, 31, 334], [-307, 27, 334], [-307, 24, 250], [-307, 30, 150]]},
   {id: 'crane', name: 'Crane line', flag: 'D', note: 'Booms, masts and a long drop to the ferry lanes.', hour: 'golden', from: [440, 56, 440], yaw: 1.57,
-    hoops: [[373, 44, 432], [283, 54, 432], [193, 42, 432], [103, 54, 432], [20, 44, 448], [-60, 40, 470], [-112, 48, 516], [-160, 60, 520], [-230, 52, 530], [-290, 66, 535]]},
+    hoops: [[373, 38, 432], [283, 46, 432], [193, 34, 432], [103, 44, 432], [20, 36, 448], [-60, 34, 470], [-108, 38, 516], [-150, 46, 518], [-196, 36, 516], [-246, 12, 512]]},
   {id: 'exchange', name: 'Exchange mail', flag: 'X', note: 'Up the towers, over the top, and all the way down.', hour: 'morning', from: [91, 30, 100], yaw: 0,
     hoops: [[91, 40, 42], [91, 58, -20], [91, 78, -80], [91, 96, -140], [120, 116, -170], [163, 132, -150], [163, 112, -98], [163, 84, -40], [163, 52, 20], [163, 26, 82], [163, 24, 150]]},
   {id: 'night', name: 'Night mail', flag: 'N', note: 'The long way round. Everything you know.', hour: 'night', from: [23, 26, 406], yaw: -1.57,

@@ -44,7 +44,7 @@ export function makeWatch(ctx) {
   function spawn(kind, at) {
     const k = KINDS[kind], mesh = new T.Mesh(looks[kind], skin('bird')), rotors = [-1, 1].map(s => { const r = new T.Mesh(blade, mesh.material); r.position.set(s * .98, .12, .02); mesh.add(r); return r })
     mesh.castShadow = true; mesh.scale.setScalar(k.size); scene.add(mesh)
-    const d = {kind, k, mesh, rotors, position: at.clone(), vel: new V(), off: false, radius: k.size * .9, hp: k.hp, a: Math.random() * TAU, r: 15 + Math.random() * 10, h: 4 + Math.random() * 8, turn: Math.random() < .5 ? -1 : 1, shoot: 2.5 + Math.random() * 4, wind: 0, lunge: 0, stun: 0, hot: 0, foe: true, yaw: 0, avoid: 0}
+    const d = {kind, k, mesh, rotors, position: at.clone(), vel: new V(), off: false, radius: k.size * .9, hp: k.hp, a: Math.random() * TAU, r: 15 + Math.random() * 10, h: 4 + Math.random() * 8, turn: Math.random() < .5 ? -1 : 1, shoot: 1.6 + Math.random() * 2.6, wind: 0, lunge: 0, stun: 0, hot: 0, foe: true, yaw: 0, avoid: 0}
     mesh.position.copy(at); birds.push(d); return d
   }
   const WAVES = [['pie', 'pie', 'pie'], ['pie', 'pie', 'pie', 'pie', 'pie'], ['jay', 'jay', 'pie', 'pie', 'pie'], ['jay', 'jay', 'jay', 'pie', 'pie', 'pie', 'pie'], ['crow', 'jay', 'jay', 'pie', 'pie', 'pie'], ['crow', 'crow', 'jay', 'jay', 'jay', 'pie', 'pie', 'pie']]
@@ -159,7 +159,7 @@ export function makeWatch(ctx) {
       d.shoot -= dt
       if (d.shoot < .75 && d.wind <= 0 && !over && seen < 58) { d.wind = 1; sound.play.charge(pan(d.position)) }
       if (d.shoot <= 0) {
-        d.shoot = (d.kind === 'jay' ? 4 : d.kind === 'crow' ? 3 : 3.8) + Math.random() * 2.4; d.wind = 0
+        d.shoot = (d.kind === 'jay' ? 3 : d.kind === 'crow' ? 2.4 : 2.7) + Math.random() * 1.8; d.wind = 0
         const los = seen < 58 && !solids.ray(d.position, a.subVectors(P, d.position).normalize(), Math.max(.1, seen - 1), 0, false)
         if (los && !over) { if (d.kind === 'jay') { d.lunge = .95; d.vel.copy(a.copy(P).addScaledVector(body.vel, .35).sub(d.position).normalize()).multiplyScalar(46); sound.play.caw(pan(d.position)) } else { for (const s of d.kind === 'crow' ? [-.14, 0, .14] : [0]) shootAt(d.position, s, 33); sound.play.bolt(pan(d.position)) } }
       }

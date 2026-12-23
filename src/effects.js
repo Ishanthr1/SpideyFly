@@ -26,7 +26,7 @@ export function makeEffects(scene) {
     // iTime: birth, life, size, drag (negative drag means it is heavy and falls)
     void main(){float t=now-iTime.x,u=t/iTime.y;vT=u;vQ=position.xy;vC=iColor;if(u<0.||u>1.||iTime.y<=0.){gl_Position=vec4(2.);return;}
       float k=abs(iTime.w);vec3 p=iPos+iVel*(1.-exp(-k*t))/k;p.y+=iTime.w<0.?-9.*t*t:.5*t;
-      float s=iTime.z*(iTime.w<0.?1.:.35+1.1*sqrt(u));vec3 r=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),up=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);
+      float s=iTime.z*(iTime.w<0.?1.:.35+1.1*sqrt(u));if(iTime.w>0.)p.y+=s*.7;vec3 r=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),up=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);
       float a=iTime.x*7.+t*.4;vec2 q=mat2(cos(a),-sin(a),sin(a),cos(a))*position.xy*s;vWorld=p+r*q.x+up*q.y;gl_Position=projectionMatrix*viewMatrix*vec4(vWorld,1.);}`, `
     ${HAZE_ONLY} varying vec2 vQ;varying vec4 vC;varying float vT;
     void main(){float r=length(vQ);if(r>1.||vT<0.)discard;float n=noise2(vQ*2.3+vC.xy*9.+vT);

@@ -14,6 +14,8 @@ const notice = `<!--
 Halyard. MIT licence, see LICENSE.
 Includes three.js, (c) three.js authors, MIT. Dela Gothic One and Familjen Grotesk, SIL Open Font License 1.1.
 Engineering reference: AEGIS by Mnilax, https://github.com/Mnilax/aegis https://x.com/mnilax
+
+${['three', 'dela-gothic-one', 'familjen-grotesk', 'aegis'].map(n => `== ${n} ==\n` + readFileSync(at(`licenses/${n}.txt`), 'utf8').replace(/-->/g, '->').trim()).join('\n\n')}
 -->\n`
 let html = readFileSync(at('src/index.html'), 'utf8')
 // Function replacements, so "$&" inside the bundle is left alone.

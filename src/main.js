@@ -63,7 +63,7 @@ async function boot() {
   })
 
   // -------------------------------------------------- shared by the modes
-  let lessonNow = null, hurt = 0, stop = 0, strikeFrom = 0, hidden = false, landed = 0
+  let strikeNext = 0, quiet = false, drawWait = 0, lessonNow = null, hurt = 0, stop = 0, strikeFrom = 0, hidden = false, landed = 0
   const ctx = {
     scene, fx, sound, body, solids, save, score: (id, k) => hoist.add(id, k), toast: (s, f) => ui.toast(s, f), flash: s => ui.word(s, '', .95), banner: (a, b) => ui.word(a, b, 2.6), yaw: () => rigging.yaw, shake: v => rigging.shake(v), hitstop: t => { stop = Math.max(stop, t) }, hurt: () => { hurt = 1; rigging.shake(.7); if (hoist.flags.length) hoist.lose('Hit') },
     strikeSpeed: () => strikeFrom,
@@ -138,7 +138,7 @@ async function boot() {
     else if (e.type === 'bump') { k.bump(sat(e.force / 40)); rigging.shake(sat(e.force / 60)); fx.dust(e.point, 6, 1) }
     else if (e.type === 'dive') k.whoosh(1.4)
     else if (e.type === 'splash') { fx.splash(q.copy(body.pos).setY(WATER), sat(e.speed / 45) + .4); k.splash(sat(e.speed / 40) + .3); light.uWake.value.set(body.pos.x, body.pos.z, 0, 1); wake = 0; hoist.lose('Overboard') }
-    else if (e.type === 'strike') { watch.strike(e.target, e.direction); peak = body.pos.y }
+    else if (e.type === 'strike') { strikeNext = time + .42; watch.strike(e.target, e.direction); peak = body.pos.y }
     else if (e.type === 'edge') ui.word('The wind turns you round', '', 1.4)
   }
   let perchClock = 0
@@ -160,7 +160,7 @@ async function boot() {
   function visible(at, foe) { body.chestAt(q); p.subVectors(at, q); const l = p.length(); const hit = solids.ray(q, p.multiplyScalar(1 / l), l, .1, foe); return !hit || hit.distance > l - (foe ? 3.2 : 1.1) }
   function aim() {
     const aspect = camera.aspect, list = [], reach = 78 * body.rig.reach
-    if (watch.on) for (const t of watch.targets) { const d = t.position.distanceTo(body.pos); if (d > 72) continue; const s = project(t.position); if (s.behind) continue; const off = Math.hypot(s.u * aspect, s.v); if (off < .75) list.push({t, d, off: off * .55 + d * .0022, foe: true, at: t.position}) }
+    if (watch.on) for (const t of watch.targets) { const d = t.position.distanceTo(body.pos); if (d > (t.pod || t.heart ? 74 : 58)) continue; const s = project(t.position); if (s.behind) continue; const off = Math.hypot(s.u * aspect, s.v); if (off < .75) list.push({t, d, off: off * .55 + d * .0022, foe: true, at: t.position}) }
     if (!list.length) {
       const n = Math.ceil(reach / CELL), cx = Math.floor(body.pos.x / CELL), cz = Math.floor(body.pos.z / CELL)
       for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) for (const k of cells.get((cx + i) * 4096 + cz + j) || []) {
@@ -199,7 +199,7 @@ async function boot() {
     if (simulate) {
       const steps = Math.max(1, Math.ceil(dt * 120 - 1e-6)), h = dt / steps, steer = game.running && !(ending && game.mode !== 'free') ? i : idle, yaw = game.running ? rigging.yaw : body.facing
       if (game.running) {
-        if (i.hookEdge && hook && !ending) { if (hook.foe) body.startStrike(hook.t); else body.startZip({point: new V(hook.k.x, hook.k.y, hook.k.z), kind: hook.k.kind}) }
+        if (i.hookEdge && hook && !ending) { if (hook.foe) { if (time > strikeNext) body.startStrike(hook.t) } else body.startZip({point: new V(hook.k.x, hook.k.y, hook.k.z), kind: hook.k.kind}) }
         if (i.pullEdge && !ending) body.pull(rigging.yaw, rigging.pitch)
         tricks(dt, i)
       }
@@ -247,14 +247,14 @@ async function boot() {
       for (const t of watch.targets) { marks.push({bearing: bearing(t.position), flag: t.pod ? 'E' : 'U', keep: true}); if (t.pod || t.heart || t.position.distanceTo(body.pos) < 90) { const s = project(t.position); if (s.behind || Math.abs(s.u) > .9 || Math.abs(s.v) > .85) points.push({...s, flag: 'U', color: '#D8232A', text: ''}) } }
       const run = post.run
       if (run) ui.card(run.route.flag, clock(run.time), `Hoop ${Math.min(run.next + 1, run.l.hoops.length)} of ${run.l.hoops.length} · ${run.time < run.l.gold ? 'gold ' + clock(run.l.gold) : run.time < run.l.silver ? 'silver ' + clock(run.l.silver) : 'bronze ' + clock(run.l.bronze)}`)
-      else if (watch.on) ui.card('U', watch.boss ? 'The Collector' : watch.wave ? `Wave ${watch.wave} of ${watch.waves}` : 'Stand by', watch.boss ? `${watch.left} Magpies about` : `${watch.left} Magpie${watch.left === 1 ? '' : 's'} left`)
+      else if (watch.on) ui.card('U', watch.boss || watch.wave > watch.waves ? 'The Collector' : watch.wave ? `Wave ${watch.wave} of ${watch.waves}` : 'Stand by', watch.boss || watch.wave > watch.waves ? watch.over ? 'Down' : `${watch.boss?.heart.off ? 'Break its engines' : 'Into the furnace'}` : `${watch.left} Magpie${watch.left === 1 ? '' : 's'} left`)
       else if (game.mode === 'free') ui.card('I', `${lanterns.found.size} of 24`, 'Lanterns found')
     }
     let at = null; if (hook && playing) { const s = project(hook.foe ? hook.t.position : q.set(hook.k.x, hook.k.y + .35, hook.k.z)); if (!s.behind) at = {x: s.x, y: s.y, foe: hook.foe, distance: hook.d, key: input.device === 'pad' ? 'X' : input.device === 'touch' ? '' : 'E'} }
     const b = watch.boss
     Object.assign(hudState, {playing: game.playing && !ui.open, hidden, title: !game.playing && !ui.open, touch: input.device === 'touch', taut: body.state === 'swing' && !!body.line?.taut, load: body.line?.load || 0, airborne: !body.grounded, vy: body.vel.y, turn: turnRate * .12, side: sideForce, speed, total: hoist.total, kinds: hoist.flags.length ? hoist.kinds : 0, left: hoist.left, pending: hoist.pending, label: game.mode === 'free' && save.data.best ? `Best hoist ${save.data.best.toLocaleString('en-US')}` : '', yaw: rigging.yaw, hook: at, pulls: body.pulls, charges: body.rig.charges,
       health: watch.on ? watch.health : undefined, healthMax: watch.max, boss: b && !b.dead ? {name: b.heart.off ? 'Engines' : 'Furnace', parts: b.heart.off ? b.pods.map(x => Math.max(0, x.hp) / x.max) : [Math.max(0, b.heart.hp) / b.heart.max]} : null})
-    hud.draw(dt, time, hudState)
+    drawWait += dt; if (!quiet) { hud.draw(drawWait, time, hudState); drawWait = 0 }
   }
 
   // ----------------------------------------------------------------- touch
@@ -302,9 +302,8 @@ async function boot() {
     get hook() { return hook }, get scale() { return scaleNow },
     // Runs the real frame at 60 Hz without waiting for the display. `each` may
     // return an input record, and draws only the last frame.
-    run(seconds, each, draw = true) { const n = Math.round(seconds * 60), was = view.render; let info; for (let k = 0; k < n; k++) { const f = typeof each === 'function' ? each(k / 60, k) : each; if (!draw || k < n - 1) view.render = () => null; info = frameWith(k === n - 1 && draw, f); view.render = was } return info }
+    run(seconds, each, draw = true) { const n = Math.round(seconds * 60), was = view.render; let info; for (let k = 0; k < n; k++) { const f = typeof each === 'function' ? each(k / 60, k) : each; quiet = !draw || k < n - 1; if (quiet) view.render = () => null; info = frame(1 / 60, f || undefined); view.render = was; quiet = false } return info }
   }
-  function frameWith(show, f) { return frame(1 / 60, f || undefined) }
 }
 function fail(message) { const l = $('#load'); l.className = 'fail'; l.querySelector('p').textContent = message }
 boot().catch(e => { console.error(e); fail(/WebGL/i.test(e.message) ? 'This browser would not open a WebGL 2 view. Try a current Chrome, Edge, Firefox or Safari with hardware acceleration on.' : 'Halyard could not start: ' + e.message) })
