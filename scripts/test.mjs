@@ -7,7 +7,7 @@ const run = args => new Promise(done => { const t = Date.now(), p = spawn(proces
 const jobs = [['test/body.mjs'], ['test/routes.mjs']]
 if (browser) {
   if (await run(['scripts/build.mjs', '--test']) || await run(['scripts/build.mjs'])) process.exit(1)
-  jobs.push(['test/browser/watch.mjs'], ['test/browser/learn.mjs'], ['test/browser/post.mjs', 'night'], ['test/browser/post.mjs', 'milk', 'canal'], ['test/browser/post.mjs', 'lantern', 'crane', 'exchange'], ['test/browser/keys.mjs'], ['test/browser/menu.mjs'], ['test/browser/touch.mjs'], ['test/browser/release.mjs'])
+  jobs.push(['test/browser/watch.mjs'], ['test/browser/learn.mjs'], ['test/browser/post.mjs', 'night'], ['test/browser/post.mjs', 'milk', 'canal'], ['test/browser/post.mjs', 'lantern', 'crane', 'exchange'], ['test/browser/keys.mjs'], ['test/browser/menu.mjs'], ['test/browser/touch.mjs'], ['test/browser/release.mjs'], ['test/browser/frame.mjs'])
 }
 // Every part is its own process with its own page. Software rendering is
 // heavy, so leave a core free.
