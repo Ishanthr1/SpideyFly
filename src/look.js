@@ -88,9 +88,12 @@ export function surface(params = {}, edit = {}) {
       .replace('#include <opaque_fragment>', `${edit.last || ''}
         #include <opaque_fragment>
         gl_FragColor.rgb=haze(gl_FragColor.rgb,vWorld);`)
+    if (edit.fine) { // slivers seen edge-on would otherwise read a position far outside themselves
+      for (const k of ['vertexShader', 'fragmentShader']) s[k] = s[k].replace('varying vec3 vWorld;', 'centroid varying vec3 vWorld;')
+    }
   }
   // Materials with the same source share a program; different edits must not.
-  const id = JSON.stringify([edit.name || '', edit.color || '', edit.vertex || '', edit.last || '', edit.emissive || '', edit.normal || '', edit.rough || '', edit.lit || '', edit.vertexEnd || '', edit.vertexNormal || ''])
+  const id = JSON.stringify([edit.name || '', edit.color || '', edit.vertex || '', edit.last || '', edit.emissive || '', edit.normal || '', edit.rough || '', edit.lit || '', edit.vertexEnd || '', edit.vertexNormal || '', !!edit.fine])
   m.customProgramCacheKey = () => id
   return m
 }

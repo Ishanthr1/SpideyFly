@@ -22,6 +22,7 @@ import {makeSave, QUALITY} from './save.js'
 import {makeUI} from './ui.js'
 import {clamp, damp, sat, smoothstep, wrap} from './util.js'
 import bin from './tern.bin'
+import picture from './face.webp'
 
 const V = T.Vector3, UP = new V(0, 1, 0), $ = s => document.querySelector(s)
 const loadBar = $('#load b'), paint = () => new Promise(r => { const t = setTimeout(r, 60); requestAnimationFrame(() => { clearTimeout(t); setTimeout(r, 0) }) })
@@ -34,7 +35,7 @@ async function boot() {
   const view = makeView(canvas, {...QUALITY[set.quality], resolution: set.resolution, blur: set.blur}), {scene, camera} = view
   const plan = makePlan(), solids = solidify(plan, createSolids()); await progress(.25)
   const town = buildTown(scene, plan); await progress(.45)
-  const hero = makeHero(scene, await readTern(bin)); await progress(.6)
+  const hero = makeHero(scene, await readTern(bin, picture)); await progress(.6)
   const body = createBody(solids), motion = makeMotion(hero, body), lines = makeLines(scene), fx = makeEffects(scene), life = makeLife(scene, plan, solids), rigging = makeRigging(camera, solids)
   const sound = makeSound(set), hud = makeHud($('#hud'))
   await progress(.75)

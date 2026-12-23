@@ -57,6 +57,7 @@ Phones and tablets get a stick and buttons.
 | --- | --- |
 | `npm run build` | Builds `dist/Halyard.html` |
 | `npm run model` | Rebuilds the courier, `src/tern.bin` |
+| `python3 models/face.py picture.jpg` | Refits the picture on the courier's face, `src/face.webp` |
 | `npm test` | Physics, routes and scoring, in Node |
 | `npm run test:browser` | Also plays every mode in Chromium. Needs Playwright |
 

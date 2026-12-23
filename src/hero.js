@@ -6,7 +6,7 @@ import {surface, light} from './look.js'
 const V = T.Vector3
 
 // Slots, in the order models/tern.mjs writes them:
-// jacket, ink, accent, trousers, metal, leather, lens, sole
+// jacket, ink, accent, trousers, metal, leather, lamp, sole
 export const RIGS = [
   {id: 'tern', name: 'Tern', note: 'The house colours. Balanced in everything.', price: 0,
     tint: [0xf1ece0, 0x20222c, 0xff5a3c, 0x55606e, 0xd9a441, 0x9a5a2c, 0xffab2e, 0x1b1c22], stats: {}},
@@ -22,7 +22,19 @@ export const RIGS = [
     tint: [0xbfd6d8, 0x2a4a55, 0xffcf3f, 0xf4f1e8, 0x2a4a55, 0x3f8f8a, 0xff4d6a, 0x233c45], stats: {speed: 1.1, reel: .94, jump: 1.05}}
 ]
 
-export async function readTern(bytes) {
+// Tern's own colours, the same in every rig: skin, hair, earbud.
+const SELF = [0xc99677, 0x1b1613, 0xe9e4dc]
+
+// The face is one picture projected straight onto the front of the head. Its
+// alpha says where it applies; models/face.py writes it.
+async function readFace(bytes) {
+  const picture = await createImageBitmap(new Blob([bytes], {type: 'image/webp'}), {premultiplyAlpha: 'none', colorSpaceConversion: 'none'})
+  const face = new T.Texture(picture)
+  Object.assign(face, {flipY: false, colorSpace: T.SRGBColorSpace, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, anisotropy: 8, needsUpdate: true})
+  return face
+}
+
+export async function readTern(bytes, picture) {
   const raw = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer()
   const n = new DataView(raw).getUint32(0, true)
   const head = JSON.parse(new TextDecoder().decode(new Uint8Array(raw, 4, n)).replace(/\0+$/, ''))
@@ -36,34 +48,47 @@ export async function readTern(bytes) {
   g.setAttribute('aLook', new T.BufferAttribute(take(Uint8Array, v * 4), 4))
   g.setAttribute('skinIndex', new T.BufferAttribute(take(Uint8Array, v * 4), 4))
   g.setAttribute('skinWeight', new T.BufferAttribute(take(Uint8Array, v * 4), 4, true))
-  g.setIndex(new T.BufferAttribute(take(Uint16Array, head.indices), 1))
-  return {geometry: g, bones: head.bones}
+  g.setIndex(new T.BufferAttribute(take(head.wide ? Uint32Array : Uint16Array, head.indices), 1))
+  return {geometry: g, bones: head.bones, face: await readFace(picture)}
 }
 
-function fabric(tints) {
+function fabric(tints, face) {
   return surface({roughness: .8}, {
-    name: 'tern', uniforms: {uTint: {value: tints}, uFlash: {value: 0}},
-    vertexHead: `attribute vec4 aLook;flat varying vec2 vSlot;varying float vCut,vShade;varying vec3 vBind;`,
+    name: 'tern', fine: true, uniforms: {uTint: {value: tints}, uFlash: {value: 0}, uFace: {value: face}},
+    vertexHead: `attribute vec4 aLook;flat varying vec2 vSlot;centroid varying float vCut,vShade;centroid varying vec3 vBind;`,
     vertex: `vSlot=aLook.yz;vShade=aLook.x/255.;float c=aLook.w>127.5?aLook.w-256.:aLook.w;vCut=c/127.*.03;vBind=position;`,
-    head: `flat varying vec2 vSlot;varying float vCut,vShade;varying vec3 vBind;uniform vec3 uTint[8];uniform float uFlash;
-      float slotNow,weave;`,
-    color: `float w=max(fwidth(vCut),1e-5);float side=smoothstep(-w,w,vCut);
+    head: `flat varying vec2 vSlot;centroid varying float vCut,vShade;centroid varying vec3 vBind;uniform vec3 uTint[11];uniform float uFlash;uniform sampler2D uFace;
+      float slotNow,weave,near,pictured;`,
+    color: `float w=max(fwidth(vCut),1e-5),edge=vCut;
+      // Where hair meets skin the border is broken up and soft, not piping.
+      if(vSlot.x>7.5&&vSlot.y>8.5&&vSlot.y<9.5){
+        float soft=.0048;
+        edge+=(noise2(vec2(vBind.x*1500.+vBind.z*1500.,vBind.y*820.))-.5)*soft*.8;w=max(w,soft*1.5);
+      }
+      float side=smoothstep(-w,w,edge);
       slotNow=side>.5?vSlot.y:vSlot.x;
       vec3 dye=mix(uTint[int(vSlot.x+.5)],uTint[int(vSlot.y+.5)],side);
       // Cloth has a weave up close and a little unevenness from the dye bath.
-      float near=1.-smoothstep(2.5,7.,distance(vWorld,cameraPosition));
+      near=1.-smoothstep(2.5,7.,distance(vWorld,cameraPosition));
       weave=(sin((vBind.x+vBind.y)*1900.)*sin((vBind.y-vBind.x+vBind.z)*1900.))*near;
       bool cloth=slotNow<3.5;
       dye*=1.+(cloth?.05*weave:0.)+.10*(noise2(vBind.xy*21.+vBind.z*13.)-.5);
-      dye*=mix(.62,1.,vShade);
+      if(slotNow>8.5&&slotNow<9.5){ // strands
+        float s=noise2(vec2((vBind.x+vBind.z*.6)*420.,vBind.y*46.))*.6+noise2(vec2((vBind.x-vBind.z)*900.,vBind.y*80.))*.4;
+        dye*=mix(1.,.55+1.15*s,near);
+      }
+      // The patch matches HALF, TOP and BOTTOM in models/face.py.
+      vec4 pic=texture2D(uFace,vec2(.5-vBind.x/.17,(1.775-vBind.y)/.24));
+      pictured=vSlot.x>7.5&&vSlot.x<8.5?pic.a*smoothstep(-.016,-.044,vBind.z)*step(abs(vBind.x),.085)*step(abs(vBind.y-1.655),.12):0.;
+      dye=mix(dye,pic.rgb*1.12,pictured);
+      if(pictured>.5)slotNow=8.;
+      dye*=mix(mix(.62,.92,pictured),1.,slotNow>8.5&&slotNow<9.5?mix(.7,vShade,near):vShade);
       diffuseColor.rgb=dye;`,
-    rough: `roughnessFactor=slotNow<.5?.74:slotNow<1.5?.62:slotNow<2.5?.70:slotNow<3.5?.84:slotNow<4.5?.30:slotNow<5.5?.52:slotNow<6.5?.08:.9;`,
+    rough: `roughnessFactor=slotNow<.5?.74:slotNow<1.5?.62:slotNow<2.5?.70:slotNow<3.5?.84:slotNow<4.5?.30:slotNow<5.5?.52:slotNow<6.5?.08:slotNow<7.5?.9:slotNow<8.5?.52:slotNow<9.5?.78:.2;
+      if(pictured>.5)roughnessFactor=mix(.95,.58,smoothstep(.03,.22,dye.g)); // brows and beard don't shine`,
     metal: `metalnessFactor=slotNow>3.5&&slotNow<4.5?.92:0.;`,
-    emissive: `if(slotNow>5.5&&slotNow<6.5){
-        // Goggle glass: a bright band low down, darker toward the brow.
-        float k=smoothstep(1.71,1.645,vBind.y+abs(vBind.x)*.12);
-        totalEmissiveRadiance+=uTint[6]*(.05+.55*k)*(1.+uNight*.9);
-        diffuseColor.rgb*=.28;
+    emissive: `if(slotNow>5.5&&slotNow<6.5){ // the lamp at each line guide
+        totalEmissiveRadiance+=uTint[6]*.6*(1.+uNight*.9);diffuseColor.rgb*=.28;
       }`,
     lit: `reflectedLight.indirectDiffuse*=vShade;reflectedLight.indirectSpecular*=vShade*vShade;`,
     last: `{ // Sky light wraps the outline so Tern reads against dark facades.
@@ -71,6 +96,7 @@ function fabric(tints) {
         vec3 worldN=inverseTransformDirection(normal,viewMatrix);
         float rim=pow(1.-clamp(dot(worldN,eye),0.,1.),3.2);
         vec3 sky=mix(uHaze,uHazeSun,.5+.5*dot(worldN,uSunDir));
+        if(slotNow>8.5&&slotNow<9.5)rim*=.10+.22*near; // thin strands would sparkle
         outgoingLight+=sky*rim*(.30+.35*max(0.,worldN.y))*mix(1.,3.6,uNight)*(.35+.65*vShade)*(dye*.6+.4);
         outgoingLight+=dye*uNight*(.10+.10*max(0.,worldN.y));
         outgoingLight=mix(outgoingLight,vec3(1.6,1.1,.9),uFlash);
@@ -101,15 +127,15 @@ export function makeHero(scene, data) {
   }
   const rest = data.bones.map((b, i) => list[i].position.clone())
   root.updateMatrixWorld(true)
-  const skeleton = new T.Skeleton(list), tints = Array.from({length: 8}, () => new T.Color())
-  const material = fabric(tints), mesh = new T.SkinnedMesh(data.geometry, material)
+  const skeleton = new T.Skeleton(list), tints = Array.from({length: 11}, (_, i) => new T.Color(SELF[i - 8] ?? 0))
+  const material = fabric(tints, data.face), mesh = new T.SkinnedMesh(data.geometry, material)
   mesh.bind(skeleton, new T.Matrix4()); mesh.frustumCulled = false; mesh.castShadow = true; mesh.receiveShadow = true
   // The skeleton is placed in world space, so the mesh itself never moves.
   mesh.bindMode = T.DetachedBindMode
   scene.add(root, mesh)
 
   const cloth = surface({roughness: .7, side: T.DoubleSide, color: 0xffffff}, {name: 'streamer', uniforms: {uTint: {value: tints}},
-    head: 'varying float vUvS;uniform vec3 uTint[8];', color: 'diffuseColor.rgb=uTint[2]*(vUvS>.86?.72:1.);', vertexHead: 'varying float vUvS;', vertex: 'vUvS=uv.y;',
+    head: 'varying float vUvS;uniform vec3 uTint[11];', color: 'diffuseColor.rgb=uTint[2]*(vUvS>.86?.72:1.);', vertexHead: 'varying float vUvS;', vertex: 'vUvS=uv.y;',
     lit: 'reflectedLight.indirectDiffuse*=1.25;', last: 'outgoingLight+=uTint[2]*(.05+uNight*.06);'})
   const tails = [streamer(cloth), streamer(cloth)]
   for (const t of tails) scene.add(t.mesh)

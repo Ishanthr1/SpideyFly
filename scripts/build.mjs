@@ -7,7 +7,7 @@ const root = new URL('../', import.meta.url), at = p => new URL(p, root), test =
 const font = (family, pkg, file, weight) => `@font-face{font-family:"${family}";font-weight:${weight};font-display:block;src:url(data:font/woff2;base64,${readFileSync(at(`node_modules/@fontsource/${pkg}/files/${file}`)).toString('base64')}) format("woff2")}`
 const fonts = font('Dela Gothic One', 'dela-gothic-one', 'dela-gothic-one-latin-400-normal.woff2', 400) + [400, 600, 700].map(w => font('Familjen Grotesk', 'familjen-grotesk', `familjen-grotesk-latin-${w}-normal.woff2`, w)).join('')
 const js = await build({
-  entryPoints: [at('src/main.js').pathname], bundle: true, write: false, format: 'iife', target: 'es2022', minify: !test, legalComments: 'none', loader: {'.bin': 'binary'}, define: {DEBUG: String(test)}
+  entryPoints: [at('src/main.js').pathname], bundle: true, write: false, format: 'iife', target: 'es2022', minify: !test, legalComments: 'none', loader: {'.bin': 'binary', '.webp': 'binary'}, define: {DEBUG: String(test)}
 })
 const css = await build({stdin: {contents: readFileSync(at('src/style.css'), 'utf8'), loader: 'css'}, write: false, minify: true})
 const notice = `<!--

@@ -36,6 +36,12 @@ are drawn by the facade shader, so a building is a few triangles.
 colour slots and weights, and packs the result into `src/tern.bin`. Rigs only
 change the palette and a few physics numbers.
 
+The face is a picture. `models/face.py` warps it so the eyes, nose, mouth and
+jaw land on the same points of the sculpted head, evens out its lighting and
+writes `src/face.webp`. The shader in `hero.js` projects that straight onto the
+front of the head and fades to plain skin and beard round the sides. Hair is
+built strand by strand in `tern.mjs`.
+
 ## Tests
 
 The test build exposes `window.pilot`. With `#capture` in the address its clock
